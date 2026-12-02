@@ -211,4 +211,25 @@ data "aws_iam_policy_document" "audit_bucket" {
 
     resources = ["${aws_s3_bucket.audit.arn}/*"]
   }
+
+  # Only the write-audit function may add records. Everyone else, admins
+  # included, is read-only here.
+  statement {
+    sid     = "OnlyAuditWriterMayWrite"
+    effect  = "Deny"
+    actions = ["s3:PutObject"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    resources = ["${aws_s3_bucket.audit.arn}/*"]
+
+    condition {
+      test     = "ArnNotEquals"
+      variable = "aws:PrincipalArn"
+      values   = [module.write_audit.role_arn]
+    }
+  }
 }

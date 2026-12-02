@@ -10,6 +10,13 @@ data "aws_iam_policy_document" "submit_case" {
     resources = [aws_dynamodb_table.cases.arn]
   }
 
+  # Start the review workflow for the new case (that state machine only).
+  statement {
+    sid       = "StartReview"
+    actions   = ["states:StartExecution"]
+    resources = [aws_sfn_state_machine.case_review.arn]
+  }
+
   # Snapshot the student's name and email from the directory.
   statement {
     sid       = "ReadStudentProfile"
@@ -26,9 +33,10 @@ module "submit_case" {
   policy_json = data.aws_iam_policy_document.submit_case.json
 
   environment = {
-    TABLE_NAME   = aws_dynamodb_table.cases.name
-    USER_POOL_ID = aws_cognito_user_pool.main.id
-    CLIENT_ID    = aws_cognito_user_pool_client.web.id
+    TABLE_NAME        = aws_dynamodb_table.cases.name
+    USER_POOL_ID      = aws_cognito_user_pool.main.id
+    CLIENT_ID         = aws_cognito_user_pool_client.web.id
+    STATE_MACHINE_ARN = aws_sfn_state_machine.case_review.arn
   }
 }
 

@@ -3,20 +3,22 @@
 // Cognito (never trusted from the request), and writes the case plus its
 // first history event in one transaction.
 //
-// Phase 3b adds: start the approval workflow for the new case.
+// Then starts the approval workflow, named after the case ID so the same
+// case can never get two workflows.
 
 import { randomBytes } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
-import { AdminGetUserCommand, CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
+import { SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
 import { requireCaller } from "../lib/auth.js";
+import { profileOf } from "../lib/directory.js";
 import { HttpError, json, parseJsonBody, withErrors } from "../lib/http.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
-const cognito = new CognitoIdentityProviderClient({});
+const sfn = new SFNClient({});
 
 const TABLE = process.env.TABLE_NAME!;
-const USER_POOL_ID = process.env.USER_POOL_ID!;
+const STATE_MACHINE_ARN = process.env.STATE_MACHINE_ARN!;
 
 const COURSE_CODES = ["INT501", "INT502", "INT503"] as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -68,20 +70,12 @@ function newCaseId(now: Date): string {
   return `CPT-${day}-${randomBytes(3).toString("hex").toUpperCase()}`;
 }
 
-async function studentProfile(username: string): Promise<{ name: string; email: string }> {
-  const res = await cognito.send(new AdminGetUserCommand({ UserPoolId: USER_POOL_ID, Username: username }));
-  const attr = (n: string) => res.UserAttributes?.find((a) => a.Name === n)?.Value;
-  const email = attr("email");
-  if (!email) throw new Error(`User ${username} has no email attribute`);
-  return { name: attr("name") ?? email, email };
-}
-
 export const handler = withErrors(async (event) => {
   if (event.requestContext.http.method !== "POST") throw new HttpError(405, "Use POST");
 
   const caller = await requireCaller(event, ["student"]);
   const app = validate(parseJsonBody(event));
-  const student = await studentProfile(caller.username);
+  const student = await profileOf(caller.username);
 
   const now = new Date();
   const at = now.toISOString();
@@ -125,6 +119,17 @@ export const handler = withErrors(async (event) => {
           },
         },
       ],
+    }),
+  );
+
+  // If this fails, the case stays SUBMITTED with no workflow. The error is
+  // logged (and alarmed in Phase 5); re-running StartExecution with the same
+  // name is safe, so recovery is a retry.
+  await sfn.send(
+    new StartExecutionCommand({
+      stateMachineArn: STATE_MACHINE_ARN,
+      name: caseId,
+      input: JSON.stringify({ caseId, studentUsername: caller.username, submittedAt: at }),
     }),
   );
 

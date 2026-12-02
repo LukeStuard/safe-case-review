@@ -36,3 +36,15 @@ output "auth_domain" {
 output "submit_case_url" {
   value = aws_lambda_function_url.submit_case.function_url
 }
+
+output "decide_case_url" {
+  value = aws_lambda_function_url.decide_case.function_url
+}
+
+output "list_cases_url" {
+  value = aws_lambda_function_url.list_cases.function_url
+}
+
+output "state_machine_arn" {
+  value = aws_sfn_state_machine.case_review.arn
+}

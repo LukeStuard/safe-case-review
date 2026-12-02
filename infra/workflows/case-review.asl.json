@@ -1,0 +1,186 @@
+{
+  "Comment": "CPT case review: submitted -> wait for a staff decision -> approved / denied (or expired). Every state change is written to the Object Lock audit bucket.",
+  "StartAt": "AuditSubmitted",
+  "States": {
+    "AuditSubmitted": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${write_audit_arn}",
+        "Payload": {
+          "caseId.$": "$.caseId",
+          "event": "SUBMITTED",
+          "detail.$": "$"
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "AwaitDecision"
+    },
+
+    "AwaitDecision": {
+      "Comment": "Marks the case PENDING_REVIEW, stores this task's callback token on it, then pauses until decide-case calls SendTaskSuccess with that token.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:dynamodb:updateItem.waitForTaskToken",
+      "Parameters": {
+        "TableName": "${table_name}",
+        "Key": {
+          "pk": { "S.$": "States.Format('CASE#{}', $.caseId)" },
+          "sk": { "S": "META" }
+        },
+        "UpdateExpression": "SET #status = :pending, taskToken = :token, gsi1pk = :gsi1pk, updatedAt = :now",
+        "ConditionExpression": "#status = :submitted",
+        "ExpressionAttributeNames": { "#status": "status" },
+        "ExpressionAttributeValues": {
+          ":pending": { "S": "PENDING_REVIEW" },
+          ":submitted": { "S": "SUBMITTED" },
+          ":token": { "S.$": "$$.Task.Token" },
+          ":gsi1pk": { "S": "STATUS#PENDING_REVIEW" },
+          ":now": { "S.$": "$$.State.EnteredTime" }
+        }
+      },
+      "TimeoutSeconds": ${review_timeout_seconds},
+      "ResultPath": "$.decision",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.Timeout"],
+          "ResultPath": "$.timeout",
+          "Next": "MarkExpired"
+        }
+      ],
+      "Next": "RecordDecision"
+    },
+
+    "RecordDecision": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${table_name}",
+        "Key": {
+          "pk": { "S.$": "States.Format('CASE#{}', $.caseId)" },
+          "sk": { "S": "META" }
+        },
+        "UpdateExpression": "SET #status = :status, gsi1pk = :gsi1pk, decidedAt = :at, reviewerUsername = :ru, reviewerName = :rn, reviewNote = :note, updatedAt = :at REMOVE taskToken",
+        "ConditionExpression": "#status = :pending",
+        "ExpressionAttributeNames": { "#status": "status" },
+        "ExpressionAttributeValues": {
+          ":status": { "S.$": "$.decision.decision" },
+          ":pending": { "S": "PENDING_REVIEW" },
+          ":gsi1pk": { "S.$": "States.Format('STATUS#{}', $.decision.decision)" },
+          ":at": { "S.$": "$.decision.decidedAt" },
+          ":ru": { "S.$": "$.decision.reviewerUsername" },
+          ":rn": { "S.$": "$.decision.reviewerName" },
+          ":note": { "S.$": "$.decision.note" }
+        }
+      },
+      "ResultPath": null,
+      "Next": "AddDecisionEvent"
+    },
+
+    "AddDecisionEvent": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${table_name}",
+        "Item": {
+          "pk": { "S.$": "States.Format('CASE#{}', $.caseId)" },
+          "sk": { "S.$": "States.Format('EVENT#{}', $.decision.decidedAt)" },
+          "type": { "S.$": "$.decision.decision" },
+          "actor": { "S.$": "$.decision.reviewerUsername" },
+          "actorName": { "S.$": "$.decision.reviewerName" },
+          "note": { "S.$": "$.decision.note" },
+          "at": { "S.$": "$.decision.decidedAt" }
+        }
+      },
+      "ResultPath": null,
+      "Next": "AuditDecision"
+    },
+
+    "AuditDecision": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${write_audit_arn}",
+        "Payload": {
+          "caseId.$": "$.caseId",
+          "event.$": "$.decision.decision",
+          "detail.$": "$"
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "ApprovedOrDenied"
+    },
+
+    "ApprovedOrDenied": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.decision.decision", "StringEquals": "APPROVED", "Next": "Approved" }
+      ],
+      "Default": "Denied"
+    },
+
+    "Approved": {
+      "Comment": "Phase 3c inserts the approval PDF step before this.",
+      "Type": "Succeed"
+    },
+
+    "Denied": {
+      "Type": "Succeed"
+    },
+
+    "MarkExpired": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${table_name}",
+        "Key": {
+          "pk": { "S.$": "States.Format('CASE#{}', $.caseId)" },
+          "sk": { "S": "META" }
+        },
+        "UpdateExpression": "SET #status = :expired, gsi1pk = :gsi1pk, updatedAt = :now REMOVE taskToken",
+        "ExpressionAttributeNames": { "#status": "status" },
+        "ExpressionAttributeValues": {
+          ":expired": { "S": "EXPIRED" },
+          ":gsi1pk": { "S": "STATUS#EXPIRED" },
+          ":now": { "S.$": "$$.State.EnteredTime" }
+        }
+      },
+      "ResultPath": null,
+      "Next": "AuditExpired"
+    },
+
+    "AuditExpired": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${write_audit_arn}",
+        "Payload": {
+          "caseId.$": "$.caseId",
+          "event": "EXPIRED",
+          "detail.$": "$"
+        }
+      },
+      "ResultPath": null,
+      "Next": "Expired"
+    },
+
+    "Expired": {
+      "Type": "Succeed"
+    }
+  }
+}

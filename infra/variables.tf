@@ -33,3 +33,9 @@ variable "web_origins" {
   type        = list(string)
   default     = ["http://localhost:5173"]
 }
+
+variable "review_timeout_days" {
+  description = "How long a case waits for a staff decision before it expires."
+  type        = number
+  default     = 14
+}

@@ -33,3 +33,6 @@ An AWS-only team that already writes TypeScript, where speed of iteration matter
 - A bootstrap script (`scripts/bootstrap-state.ps1`) creates the state bucket outside Terraform.
 - Lambda code is bundled with esbuild before `terraform apply`.
 - The Step Functions definition lives in a JSON template rendered with `templatefile()`.
+- Cognito's default sender (`no-reply@verificationemail.com`) is silently dropped by UCR mail; demo users are created without invite emails
+- Demo password lives in SSM Parameter Store (`/safe-case-review/demo-password`); `scripts\reset-demo-password.ps1 -Copy` copies it
+- On PowerShell 7, pass JSON to the AWS CLI with single quotes and no backslash escapes
