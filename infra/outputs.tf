@@ -19,3 +19,16 @@ output "documents_bucket" {
 output "audit_bucket" {
   value = aws_s3_bucket.audit.bucket
 }
+
+output "user_pool_id" {
+  value = aws_cognito_user_pool.main.id
+}
+
+output "web_client_id" {
+  value = aws_cognito_user_pool_client.web.id
+}
+
+output "auth_domain" {
+  description = "Managed login base URL."
+  value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com"
+}

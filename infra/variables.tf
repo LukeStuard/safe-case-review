@@ -15,3 +15,15 @@ variable "audit_retention_days" {
   type        = number
   default     = 7
 }
+
+variable "auth_callback_urls" {
+  description = "Where Cognito may redirect after sign-in. Localhost for now; the CloudFront URL is added in Phase 4."
+  type        = list(string)
+  default     = ["http://localhost:5173/callback"]
+}
+
+variable "auth_logout_urls" {
+  description = "Where Cognito may redirect after sign-out."
+  type        = list(string)
+  default     = ["http://localhost:5173/"]
+}
