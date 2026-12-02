@@ -27,3 +27,9 @@ variable "auth_logout_urls" {
   type        = list(string)
   default     = ["http://localhost:5173/"]
 }
+
+variable "web_origins" {
+  description = "Browser origins allowed to call the API (CORS). Localhost for now; CloudFront is added in Phase 4."
+  type        = list(string)
+  default     = ["http://localhost:5173"]
+}

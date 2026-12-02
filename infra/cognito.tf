@@ -84,9 +84,13 @@ resource "aws_cognito_user_pool_client" "web" {
   callback_urls = var.auth_callback_urls
   logout_urls   = var.auth_logout_urls
 
+  # ADMIN_USER_PASSWORD_AUTH lets scripts sign in demo users for testing.
+  # It's server-side only: the caller needs AWS credentials with
+  # cognito-idp:AdminInitiateAuth, so a browser can't use it.
   explicit_auth_flows = [
     "ALLOW_USER_SRP_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
+    "ALLOW_ADMIN_USER_PASSWORD_AUTH",
   ]
 
   prevent_user_existence_errors = "ENABLED"

@@ -32,3 +32,7 @@ output "auth_domain" {
   description = "Managed login base URL."
   value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com"
 }
+
+output "submit_case_url" {
+  value = aws_lambda_function_url.submit_case.function_url
+}
