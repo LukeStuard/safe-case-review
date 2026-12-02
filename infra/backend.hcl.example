@@ -1,0 +1,4 @@
+# Copy to backend.hcl (gitignored) and fill in your state bucket.
+# Then: terraform init -backend-config=backend.hcl
+bucket = "safe-case-review-tfstate-<ACCOUNT_ID>"
+region = "us-west-2"

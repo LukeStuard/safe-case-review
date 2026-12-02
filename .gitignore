@@ -1,0 +1,23 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# Backend config holds the state bucket name (includes the account ID)
+infra/backend.hcl
+
+# Node / build output
+node_modules/
+dist/
+build/
+
+# Editor and OS
+.vscode/
+.DS_Store
+Thumbs.db
+.sf/
