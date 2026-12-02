@@ -7,3 +7,15 @@ output "region" {
   description = "Region Terraform is deploying to."
   value       = data.aws_region.current.region
 }
+
+output "cases_table_name" {
+  value = aws_dynamodb_table.cases.name
+}
+
+output "documents_bucket" {
+  value = aws_s3_bucket.documents.bucket
+}
+
+output "audit_bucket" {
+  value = aws_s3_bucket.audit.bucket
+}

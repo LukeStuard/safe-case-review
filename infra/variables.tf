@@ -9,3 +9,9 @@ variable "project_name" {
   type        = string
   default     = "safe-case-review"
 }
+
+variable "audit_retention_days" {
+  description = "Object Lock COMPLIANCE retention for audit records. Short for the demo; production would use years."
+  type        = number
+  default     = 7
+}
