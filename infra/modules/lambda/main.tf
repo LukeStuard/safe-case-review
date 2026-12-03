@@ -83,6 +83,12 @@ resource "aws_lambda_function" "this" {
     variables = var.environment
   }
 
+  # Explicit, because omitting the block leaves a previously enabled
+  # setting in place (tracing was tried and reverted; see CKV_AWS_50 above).
+  tracing_config {
+    mode = "PassThrough"
+  }
+
   logging_config {
     log_format            = "JSON"
     log_group             = aws_cloudwatch_log_group.this.name

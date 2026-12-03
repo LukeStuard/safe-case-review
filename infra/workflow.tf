@@ -69,5 +69,10 @@ resource "aws_sfn_state_machine" "case_review" {
     review_timeout_seconds = var.review_timeout_days * 86400
   })
 
+  # Explicit, because omitting the block leaves a previously enabled setting in place.
+  tracing_configuration {
+    enabled = false
+  }
+
   depends_on = [aws_iam_role_policy.workflow]
 }
