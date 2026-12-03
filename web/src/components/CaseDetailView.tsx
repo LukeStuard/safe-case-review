@@ -78,6 +78,18 @@ export function CaseDetailView({ caseId, canDecide, onBack }: Props) {
             </dd>
             <dt>Hours per week</dt>
             <dd>{detail.case.hoursPerWeek}</dd>
+            {detail.case.status === "APPROVED" && (
+              <>
+                <dt>Student records</dt>
+                <dd>
+                  {detail.case.sisRecordId ? (
+                    <>Recorded as {detail.case.sisRecordId}</>
+                  ) : (
+                    <span className="muted">Sync pending</span>
+                  )}
+                </dd>
+              </>
+            )}
           </dl>
 
           {detail.approvalLetterUrl && (

@@ -129,9 +129,38 @@
     "ApprovedOrDenied": {
       "Type": "Choice",
       "Choices": [
-        { "Variable": "$.decision.decision", "StringEquals": "APPROVED", "Next": "GenerateApprovalPdf" }
+        { "Variable": "$.decision.decision", "StringEquals": "APPROVED", "Next": "PublishCaseApproved" }
       ],
       "Default": "Denied"
+    },
+
+    "PublishCaseApproved": {
+      "Comment": "Tells downstream systems (the SIS sync) about the approval. A thin event: consumers read details from DynamoDB.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::events:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "EventBusName": "${event_bus_name}",
+            "Source": "safe-case-review.workflow",
+            "DetailType": "CaseApproved",
+            "Detail": {
+              "caseId.$": "$.caseId",
+              "approvedAt.$": "$.decision.decidedAt"
+            }
+          }
+        ]
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "GenerateApprovalPdf"
     },
 
     "GenerateApprovalPdf": {

@@ -22,6 +22,7 @@ export const EVENT_LABEL: Record<string, string> = {
   APPROVED: "Approved",
   DENIED: "Denied",
   EXPIRED: "Expired without a decision",
+  SIS_SYNCED: "Recorded in student records",
 };
 
 export const COURSES: Record<string, string> = {

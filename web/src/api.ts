@@ -19,6 +19,9 @@ export interface CaseSummary {
   decidedAt?: string;
   reviewerName?: string;
   reviewNote?: string;
+  sisSyncStatus?: "SYNCED";
+  sisRecordId?: string;
+  sisSyncedAt?: string;
 }
 
 export interface HistoryEvent {

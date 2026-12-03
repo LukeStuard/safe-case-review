@@ -39,3 +39,8 @@ variable "review_timeout_days" {
   type        = number
   default     = 14
 }
+
+variable "alert_email" {
+  description = "Where alarm emails go. Set in terraform.tfvars (gitignored)."
+  type        = string
+}

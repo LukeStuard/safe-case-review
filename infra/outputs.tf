@@ -65,3 +65,7 @@ output "web_config_json" {
   description = "Same content as /config.json; deploy-web.ps1 copies it for local dev."
   value       = aws_s3_object.web_config.content
 }
+
+output "sis_sync_dlq_arn" {
+  value = aws_sqs_queue.sis_sync_dlq.arn
+}

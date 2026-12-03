@@ -33,6 +33,12 @@ data "aws_iam_policy_document" "workflow" {
   }
 
   statement {
+    sid       = "PublishEvents"
+    actions   = ["events:PutEvents"]
+    resources = [aws_cloudwatch_event_bus.cases.arn]
+  }
+
+  statement {
     sid     = "InvokeWorkflowFunctions"
     actions = ["lambda:InvokeFunction"]
     resources = [
@@ -57,6 +63,7 @@ resource "aws_sfn_state_machine" "case_review" {
     table_name             = aws_dynamodb_table.cases.name
     write_audit_arn        = module.write_audit.function_arn
     generate_pdf_arn       = module.generate_approval_pdf.function_arn
+    event_bus_name         = aws_cloudwatch_event_bus.cases.name
     review_timeout_seconds = var.review_timeout_days * 86400
   })
 
