@@ -48,3 +48,20 @@ output "list_cases_url" {
 output "state_machine_arn" {
   value = aws_sfn_state_machine.case_review.arn
 }
+
+output "web_url" {
+  value = local.web_origin
+}
+
+output "web_bucket" {
+  value = aws_s3_bucket.web.bucket
+}
+
+output "web_distribution_id" {
+  value = aws_cloudfront_distribution.web.id
+}
+
+output "web_config_json" {
+  description = "Same content as /config.json; deploy-web.ps1 copies it for local dev."
+  value       = aws_s3_object.web_config.content
+}

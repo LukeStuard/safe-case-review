@@ -1,16 +1,21 @@
 // GET /            students: their own cases, newest first
 //                  staff: the review queue (PENDING_REVIEW), oldest first
 // GET /?status=X   staff only: cases in status X
-// GET /?caseId=X   one case with its history (students: only their own)
+// GET /?caseId=X   one case with its history (students: only their own),
+//                  plus a 5-minute download link for the approval letter
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { requireCaller } from "../lib/auth.js";
 import { publicView, STATUSES, type Status } from "../lib/cases.js";
 import { HttpError, json, withErrors } from "../lib/http.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const s3 = new S3Client({});
 const TABLE = process.env.TABLE_NAME!;
+const DOCUMENTS_BUCKET = process.env.DOCUMENTS_BUCKET!;
 const CASE_ID = /^CPT-\d{8}-[0-9A-F]{6}$/;
 
 export const handler = withErrors(async (event) => {
@@ -37,7 +42,19 @@ export const handler = withErrors(async (event) => {
       throw new HttpError(404, "Case not found");
     }
     const history = Items.filter((i) => typeof i.sk === "string" && i.sk.startsWith("EVENT#")).map(publicView);
-    return json(200, { case: publicView(meta), history });
+
+    // Short-lived link, generated only after the ownership check above.
+    let approvalLetterUrl: string | undefined;
+    if (meta.status === "APPROVED" && typeof meta.approvalPdfKey === "string") {
+      approvalLetterUrl = await getSignedUrl(
+        s3,
+        new GetObjectCommand({ Bucket: DOCUMENTS_BUCKET, Key: meta.approvalPdfKey }),
+        { expiresIn: 300 },
+      );
+    }
+
+    const { approvalPdfKey: _key, ...rest } = publicView(meta);
+    return json(200, { case: rest, history, approvalLetterUrl });
   }
 
   // ─── Lists ───────────────────────────────────────────────────────────────

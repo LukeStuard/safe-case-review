@@ -17,19 +17,19 @@ variable "audit_retention_days" {
 }
 
 variable "auth_callback_urls" {
-  description = "Where Cognito may redirect after sign-in. Localhost for now; the CloudFront URL is added in Phase 4."
+  description = "Extra places Cognito may redirect after sign-in (local dev). The CloudFront URL is always added."
   type        = list(string)
-  default     = ["http://localhost:5173/callback"]
+  default     = ["http://localhost:5173/"]
 }
 
 variable "auth_logout_urls" {
-  description = "Where Cognito may redirect after sign-out."
+  description = "Extra places Cognito may redirect after sign-out (local dev). The CloudFront URL is always added."
   type        = list(string)
   default     = ["http://localhost:5173/"]
 }
 
 variable "web_origins" {
-  description = "Browser origins allowed to call the API (CORS). Localhost for now; CloudFront is added in Phase 4."
+  description = "Extra browser origins allowed to call the API (local dev). The CloudFront origin is always added."
   type        = list(string)
   default     = ["http://localhost:5173"]
 }

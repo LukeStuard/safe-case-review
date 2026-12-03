@@ -81,8 +81,9 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_scopes                 = ["openid", "email", "profile"]
   supported_identity_providers         = ["COGNITO"]
 
-  callback_urls = var.auth_callback_urls
-  logout_urls   = var.auth_logout_urls
+  # Local dev URLs plus the CloudFront site.
+  callback_urls = concat(var.auth_callback_urls, ["${local.web_origin}/"])
+  logout_urls   = concat(var.auth_logout_urls, ["${local.web_origin}/"])
 
   # ADMIN_USER_PASSWORD_AUTH lets scripts sign in demo users for testing.
   # It's server-side only: the caller needs AWS credentials with

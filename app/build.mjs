@@ -1,9 +1,9 @@
 // Bundles each Lambda handler in src/handlers/<name>.ts into
 // dist/<name>/index.mjs. Terraform zips each dist/<name> folder.
 //
-// The AWS SDK v3 ships with the Lambda Node.js runtime, so it's left
-// out of the bundle (external); everything else (jose, our lib code) is
-// bundled in.
+// Everything is bundled, AWS SDK included, so each function runs exactly
+// the dependency versions in package-lock.json rather than whatever SDK
+// version the Lambda runtime happens to ship.
 import { build } from "esbuild";
 import { readdirSync, rmSync } from "node:fs";
 import { basename } from "node:path";
@@ -21,8 +21,12 @@ for (const file of handlers) {
     platform: "node",
     target: "node24",
     format: "esm",
-    external: ["@aws-sdk/*"],
-    minify: false,
+    minify: true,
+    // Parts of the AWS SDK are CommonJS and call require() for Node
+    // built-ins at load time. An ESM bundle has no require(), so give it one.
+    banner: {
+      js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+    },
     sourcemap: false,
     logLevel: "info",
   });

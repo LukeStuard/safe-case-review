@@ -48,7 +48,7 @@ resource "aws_lambda_function_url" "submit_case" {
   authorization_type = "NONE"
 
   cors {
-    allow_origins = var.web_origins
+    allow_origins = concat(var.web_origins, [local.web_origin])
     allow_methods = ["POST"]
     allow_headers = ["authorization", "content-type"]
     max_age       = 300
