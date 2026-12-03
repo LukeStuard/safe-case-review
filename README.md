@@ -203,10 +203,10 @@ docs/        ADRs and screenshots
 ## Design decisions
  
 - [ADR 001: Terraform over CDK](docs/adr-001-terraform-over-cdk.md)
-- ADR 002: Pausing with a callback token (coming)
-- ADR 003: Thin events (coming)
-- ADR 004: Bundling the AWS SDK (coming)
-- ADR 005: Trying and reverting X-Ray (coming)
+- [ADR 002: Pausing the workflow with a callback token](docs/adr-002-callback-token-pause.md)
+- [ADR 003: Thin events for downstream sync](docs/adr-003-thin-events.md)
+- [ADR 004: Bundling the AWS SDK into each Lambda](docs/adr-004-bundle-aws-sdk.md)
+- [ADR 005: Trying, and reverting, X-Ray tracing](docs/adr-005-xray-tried-and-reverted.md)
  
 ## Related
  
