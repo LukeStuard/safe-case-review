@@ -12,6 +12,9 @@
 # On-demand would bill per request.
 
 resource "aws_dynamodb_table" "cases" {
+  #checkov:skip=CKV2_AWS_16:Fixed capacity on purpose, sized to stay inside the always-free 25 RCU/WCU
+  #checkov:skip=CKV_AWS_119:Encrypted at rest with an AWS owned key; a customer managed key costs $1/month
+  #checkov:skip=CKV_AWS_28:Point-in-time recovery bills per GB-month; production would enable it
   name           = "${var.project_name}-cases"
   billing_mode   = "PROVISIONED"
   read_capacity  = 5

@@ -6,6 +6,7 @@
 # encrypted with the AWS-managed SNS key, and alarm messages carry no case data.
 
 resource "aws_sns_topic" "alerts" {
+  #checkov:skip=CKV_AWS_26:CloudWatch alarms can't publish to a topic encrypted with the AWS-managed SNS key, and a customer managed key costs $1/month; alarm messages contain no case data
   name = "${var.project_name}-alerts"
 }
 

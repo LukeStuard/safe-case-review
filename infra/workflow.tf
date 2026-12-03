@@ -55,6 +55,8 @@ resource "aws_iam_role_policy" "workflow" {
 }
 
 resource "aws_sfn_state_machine" "case_review" {
+  #checkov:skip=CKV_AWS_284:X-Ray tracing reverted along with Lambda tracing (see the CKV_AWS_50 note in modules/lambda)
+  #checkov:skip=CKV_AWS_285:Step Functions keeps full execution history for 90 days; CloudWatch execution logging would need logs:* delivery permissions on "*"
   name     = "${var.project_name}-case-review"
   type     = "STANDARD"
   role_arn = aws_iam_role.workflow.arn

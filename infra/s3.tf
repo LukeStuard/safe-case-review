@@ -3,6 +3,10 @@
 # Private; browsers upload and download only through short-lived presigned URLs.
 
 resource "aws_s3_bucket" "documents" {
+  #checkov:skip=CKV_AWS_145:SSE-S3 (AES-256) encryption by default; SSE-KMS adds per-request KMS cost
+  #checkov:skip=CKV_AWS_144:Single-region demo; cross-region replication doubles storage cost
+  #checkov:skip=CKV_AWS_18:Server access logs need a separate log bucket; out of scope for the demo
+  #checkov:skip=CKV2_AWS_62:No consumers for S3 event notifications in this design
   bucket = local.documents_bucket_name
 
   # Synthetic demo data only, so `terraform destroy` may empty it.
@@ -92,6 +96,10 @@ data "aws_iam_policy_document" "documents_bucket" {
 # overwrite or delete a record version until its retention ends.
 
 resource "aws_s3_bucket" "audit" {
+  #checkov:skip=CKV_AWS_145:SSE-S3 (AES-256) encryption by default; SSE-KMS adds per-request KMS cost
+  #checkov:skip=CKV_AWS_144:Single-region demo; cross-region replication doubles storage cost
+  #checkov:skip=CKV_AWS_18:Server access logs need a separate log bucket; out of scope for the demo
+  #checkov:skip=CKV2_AWS_62:No consumers for S3 event notifications in this design
   bucket = local.audit_bucket_name
 
   # Locked versions can't be force-deleted anyway; keep destroy honest.
@@ -150,6 +158,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "audit" {
 
     expiration {
       days = var.audit_retention_days + 1
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
     }
 
     noncurrent_version_expiration {

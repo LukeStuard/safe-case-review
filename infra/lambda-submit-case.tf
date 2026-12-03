@@ -44,6 +44,7 @@ module "submit_case" {
 # token. Terraform adds the two resource-policy permissions a NONE-auth URL
 # needs (InvokeFunctionUrl, and InvokeFunction limited to calls via the URL).
 resource "aws_lambda_function_url" "submit_case" {
+  #checkov:skip=CKV_AWS_258:Public by design; every request must carry a Cognito access token, verified in code (signature, issuer, client, group)
   function_name      = module.submit_case.function_name
   authorization_type = "NONE"
 

@@ -20,6 +20,8 @@ data "archive_file" "this" {
 }
 
 resource "aws_cloudwatch_log_group" "this" {
+  #checkov:skip=CKV_AWS_158:Encrypted at rest by CloudWatch by default; a customer managed KMS key costs $1/month per key, outside this zero-cost demo
+  #checkov:skip=CKV_AWS_338:14-day retention for a demo; production retention would follow the institution's records policy
   name              = "/aws/lambda/${var.name}"
   retention_in_days = var.log_retention_days
 }
@@ -61,6 +63,12 @@ resource "aws_iam_role_policy" "app" {
 }
 
 resource "aws_lambda_function" "this" {
+  #checkov:skip=CKV_AWS_116:Never invoked asynchronously (function URLs, Step Functions, and an SQS mapping with its own DLQ), so a function-level DLQ would never receive anything
+  #checkov:skip=CKV_AWS_117:No VPC resources to reach; a VPC would add NAT gateway cost and cold-start latency with no security benefit here
+  #checkov:skip=CKV_AWS_115:Reserved concurrency is limited on new/low-usage accounts; the SQS consumer is capped with maximum_concurrency instead
+  #checkov:skip=CKV_AWS_173:Environment variables hold only resource names and IDs, no secrets; secrets live in SSM Parameter Store
+  #checkov:skip=CKV_AWS_272:Code signing (AWS Signer) is out of scope for the demo; builds are reproducible from package-lock.json
+  #checkov:skip=CKV_AWS_50:Tried and reverted. Lambda's built-in tracing only records function boundaries; tracing calls to other services needs the X-Ray SDK (end of support Feb 2027) or OpenTelemetry, which doesn't auto-instrument pre-bundled code. Not worth two extra "*" IAM statements
   function_name    = var.name
   role             = aws_iam_role.this.arn
   runtime          = "nodejs24.x"

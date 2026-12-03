@@ -82,6 +82,9 @@ resource "aws_cloudwatch_event_target" "case_approved_to_queue" {
 # ─── Mock student information system ────────────────────────────────────────
 
 resource "aws_dynamodb_table" "mock_sis" {
+  #checkov:skip=CKV2_AWS_16:Fixed capacity on purpose, inside the always-free allowance
+  #checkov:skip=CKV_AWS_119:Mock system with synthetic data; AWS owned key encryption
+  #checkov:skip=CKV_AWS_28:Mock system; nothing to recover
   name           = "${var.project_name}-mock-sis"
   billing_mode   = "PROVISIONED"
   read_capacity  = 1 # cases table + indexes use 15 of the 25 always-free units
@@ -96,6 +99,7 @@ resource "aws_dynamodb_table" "mock_sis" {
 
 # "up" or "down". Flip with scripts/set-sis-mode.ps1 to simulate an outage.
 resource "aws_ssm_parameter" "mock_sis_mode" {
+  #checkov:skip=CKV2_AWS_34:Holds "up" or "down", not a secret
   name  = "/${var.project_name}/mock-sis-mode"
   type  = "String"
   value = "up"

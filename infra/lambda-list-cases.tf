@@ -36,6 +36,7 @@ module "list_cases" {
 }
 
 resource "aws_lambda_function_url" "list_cases" {
+  #checkov:skip=CKV_AWS_258:Public by design; every request must carry a Cognito access token, verified in code (signature, issuer, client, group)
   function_name      = module.list_cases.function_name
   authorization_type = "NONE"
 

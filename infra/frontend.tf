@@ -4,8 +4,42 @@
 # infrastructure and config.json.
 
 resource "aws_s3_bucket" "web" {
+  #checkov:skip=CKV_AWS_145:SSE-S3 (AES-256) encryption by default; SSE-KMS adds per-request KMS cost
+  #checkov:skip=CKV_AWS_144:Single-region demo; cross-region replication doubles storage cost
+  #checkov:skip=CKV_AWS_18:Server access logs need a separate log bucket; out of scope for the demo
+  #checkov:skip=CKV2_AWS_62:No consumers for S3 event notifications in this design
   bucket        = "${var.project_name}-web-${local.account_id}"
   force_destroy = true
+}
+
+# Versioning lets a bad deploy be rolled back; old builds expire after a week.
+resource "aws_s3_bucket_versioning" "web" {
+  bucket = aws_s3_bucket.web.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "web" {
+  bucket = aws_s3_bucket.web.id
+
+  rule {
+    id     = "expire-old-builds"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = 7
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.web]
 }
 
 resource "aws_s3_bucket_ownership_controls" "web" {
@@ -40,6 +74,7 @@ data "aws_cloudfront_cache_policy" "optimized" {
 # Security headers, including a Content Security Policy that only lets the
 # page talk to itself, the Lambda function URLs, and the Cognito domain.
 resource "aws_cloudfront_response_headers_policy" "web" {
+  #checkov:skip=CKV_AWS_259:HSTS is set for a year with includeSubDomains; preload doesn't apply to a shared cloudfront.net hostname
   name = "${var.project_name}-web-security"
 
   security_headers_config {
@@ -81,6 +116,13 @@ resource "aws_cloudfront_response_headers_policy" "web" {
 }
 
 resource "aws_cloudfront_distribution" "web" {
+  #checkov:skip=CKV2_AWS_42:Uses the default *.cloudfront.net certificate; a custom domain is optional for the demo
+  #checkov:skip=CKV_AWS_174:The default certificate can't set a minimum TLS version; a custom domain certificate would use TLSv1.2_2021
+  #checkov:skip=CKV_AWS_68:AWS WAF costs at least $5/month; the API verifies every token and the site is static
+  #checkov:skip=CKV2_AWS_47:No WAF (see CKV_AWS_68)
+  #checkov:skip=CKV_AWS_86:CloudFront standard logs need a log bucket; out of scope for the demo
+  #checkov:skip=CKV_AWS_310:Single S3 origin; failover adds a second bucket and replication
+  #checkov:skip=CKV_AWS_374:No geographic restriction needed for a public demo
   enabled             = true
   comment             = "${var.project_name} frontend"
   default_root_object = "index.html"
