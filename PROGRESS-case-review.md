@@ -2,7 +2,7 @@
 
 ## Decisions (Dec 2, 2026)
 
-- Rebuild of the university portal's CPT approval workflow on AWS, synthetic data only
+- Rebuild of a university portal's CPT approval workflow
 - Terraform (not CDK); see docs/adr-001-terraform-over-cdk.md
 - Region us-west-2; single AWS account "Experiment Zone" (production would use a separate workload account)
 - Zero cost target: always-free services only; API via Lambda function URLs (no API Gateway); Identity Center single-Region instance with AWS owned key (no KMS charge)
