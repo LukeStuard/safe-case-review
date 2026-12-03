@@ -47,3 +47,33 @@ resource "aws_cloudwatch_metric_alarm" "workflow_failed" {
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
+
+# Early warning that doesn't depend on SQS metrics. A dead-letter queue sits
+# idle most of the time, and SQS stops sending metrics for a queue after six
+# hours without activity, so the DLQ alarm above can lag by up to 15 minutes
+# the first time a message lands. This fires on the first failed attempt.
+resource "aws_cloudwatch_log_metric_filter" "sis_sync_failures" {
+  name           = "${var.project_name}-sis-sync-failures"
+  log_group_name = module.sync_to_sis.log_group_name
+  pattern        = "\"SIS sync failed\""
+
+  metric_transformation {
+    name      = "SisSyncFailures"
+    namespace = "SafeCaseReview"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "sis_sync_failures" {
+  alarm_name          = "${var.project_name}-sis-sync-failing"
+  alarm_description   = "SIS sync attempts are failing. SQS will retry; after 3 failures the case moves to the dead-letter queue."
+  namespace           = "SafeCaseReview"
+  metric_name         = aws_cloudwatch_log_metric_filter.sis_sync_failures.metric_transformation[0].name
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
