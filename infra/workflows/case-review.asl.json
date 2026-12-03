@@ -129,13 +129,87 @@
     "ApprovedOrDenied": {
       "Type": "Choice",
       "Choices": [
-        { "Variable": "$.decision.decision", "StringEquals": "APPROVED", "Next": "Approved" }
+        { "Variable": "$.decision.decision", "StringEquals": "APPROVED", "Next": "GenerateApprovalPdf" }
       ],
       "Default": "Denied"
     },
 
+    "GenerateApprovalPdf": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${generate_pdf_arn}",
+        "Payload": { "caseId.$": "$.caseId" }
+      },
+      "ResultSelector": { "key.$": "$.Payload.key" },
+      "ResultPath": "$.approvalPdf",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "Comment": "The case stays APPROVED; a failed letter is surfaced as a failed execution (alarmed in Phase 5) and can be regenerated.",
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "ApprovalPdfFailed"
+        }
+      ],
+      "Next": "AttachApprovalPdf"
+    },
+
+    "AttachApprovalPdf": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${table_name}",
+        "Key": {
+          "pk": { "S.$": "States.Format('CASE#{}', $.caseId)" },
+          "sk": { "S": "META" }
+        },
+        "UpdateExpression": "SET approvalPdfKey = :key",
+        "ExpressionAttributeValues": {
+          ":key": { "S.$": "$.approvalPdf.key" }
+        }
+      },
+      "ResultPath": null,
+      "Next": "AuditApprovalPdf"
+    },
+
+    "AuditApprovalPdf": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${write_audit_arn}",
+        "Payload": {
+          "caseId.$": "$.caseId",
+          "event": "APPROVAL_PDF_GENERATED",
+          "detail.$": "$.approvalPdf"
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "Approved"
+    },
+
+    "ApprovalPdfFailed": {
+      "Type": "Fail",
+      "Error": "ApprovalPdfFailed",
+      "Cause": "The case was approved but the approval letter could not be generated."
+    },
+
     "Approved": {
-      "Comment": "Phase 3c inserts the approval PDF step before this.",
       "Type": "Succeed"
     },
 

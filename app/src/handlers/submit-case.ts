@@ -114,6 +114,7 @@ export const handler = withErrors(async (event) => {
               sk: `EVENT#${at}`,
               type: "SUBMITTED",
               actor: caller.username,
+              actorName: student.name,
               at,
             },
           },

@@ -33,9 +33,12 @@ data "aws_iam_policy_document" "workflow" {
   }
 
   statement {
-    sid       = "WriteAudit"
-    actions   = ["lambda:InvokeFunction"]
-    resources = [module.write_audit.function_arn]
+    sid     = "InvokeWorkflowFunctions"
+    actions = ["lambda:InvokeFunction"]
+    resources = [
+      module.write_audit.function_arn,
+      module.generate_approval_pdf.function_arn,
+    ]
   }
 }
 
@@ -53,6 +56,7 @@ resource "aws_sfn_state_machine" "case_review" {
   definition = templatefile("${path.module}/workflows/case-review.asl.json", {
     table_name             = aws_dynamodb_table.cases.name
     write_audit_arn        = module.write_audit.function_arn
+    generate_pdf_arn       = module.generate_approval_pdf.function_arn
     review_timeout_seconds = var.review_timeout_days * 86400
   })
 
