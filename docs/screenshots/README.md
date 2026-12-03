@@ -19,3 +19,4 @@ Evidence from building and testing Safe Case Review (December 2026). All people,
 | 13 | [Early-warning alarm](13-alarm-email-sync-failing-early-warning.jpg) | Log-metric alarm on the first failed sync attempt, added after finding SQS stops sending metrics for queues idle 6+ hours. |
 | 14 | [Stuck case recovered](14-stuck-case-recovered-and-synced.jpg) | A case saved before the workflow existed, restarted with an execution named after the case ID, then approved and synced through a second outage without a redrive. |
 | 15 | [X-Ray trace map (reverted)](15-xray-trace-map-before-revert.jpg) | Lambda tracing showed only function boundaries; deeper tracing would need the retiring X-Ray SDK or OpenTelemetry, so tracing was removed. |
+| 16 | [Bill at $0.00](16-billing-zero.jpg) | AWS Billing estimate for December 2026, covering the whole build: $0.00. |
