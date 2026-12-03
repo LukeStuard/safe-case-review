@@ -31,4 +31,6 @@ Consumers in another account or organization that shouldn't have access to the s
 ## Consequences
 
 - `sync-to-sis` has read access to the case table, scoped to that table.
-- The mock SIS is idempotent on case ID, so a redelivered or redriven event can't create a duplicate record.
+- Duplicates are stopped at both ends. `sync-to-sis` skips a case that already has `sisSyncedAt` and sets that field with a condition, so two concurrent deliveries can't both record the sync. The SIS side is keyed on case ID, so a repeat returns the original record (flagged as a duplicate) instead of creating another.
+- `sync-to-sis` reads the case with a consistent read and refuses any case that isn't `APPROVED`.
+- Failures are reported per message (partial batch response), so one bad case doesn't retry the rest of its batch.
