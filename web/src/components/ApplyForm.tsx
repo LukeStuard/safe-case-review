@@ -5,6 +5,11 @@ import { COURSES } from "../format";
 export function ApplyForm({ onSubmitted }: { onSubmitted: (caseId: string) => void }) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [startDate, setStartDate] = useState("");
+
+  // Earliest start is today on the user's calendar; the server enforces the
+  // same rule in the institution's time zone.
+  const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -52,11 +57,18 @@ export function ApplyForm({ onSubmitted }: { onSubmitted: (caseId: string) => vo
       <div className="row">
         <label>
           Start date
-          <input name="startDate" type="date" required />
+          <input
+            name="startDate"
+            type="date"
+            required
+            min={today}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
         </label>
         <label>
           End date
-          <input name="endDate" type="date" required />
+          <input name="endDate" type="date" required min={startDate || today} />
         </label>
         <label>
           Hours per week

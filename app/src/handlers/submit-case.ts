@@ -21,6 +21,15 @@ const TABLE = process.env.TABLE_NAME!;
 const STATE_MACHINE_ARN = process.env.STATE_MACHINE_ARN!;
 
 const COURSE_CODES = ["INT501", "INT502", "INT503"] as const;
+
+// "Today" means the institution's calendar day, not UTC: a student applying
+// at 5 PM Pacific shouldn't be told tomorrow's date is the earliest start.
+const INSTITUTION_TIME_ZONE = "America/Los_Angeles";
+
+function todayAtInstitution(): string {
+  // en-CA formats as YYYY-MM-DD, matching the request's date format.
+  return new Date().toLocaleDateString("en-CA", { timeZone: INSTITUTION_TIME_ZONE });
+}
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 interface Application {
@@ -49,6 +58,8 @@ function validate(body: Record<string, unknown>): Application {
   if (typeof endDate !== "string" || !DATE.test(endDate) || Number.isNaN(Date.parse(endDate))) {
     throw new HttpError(400, "endDate must be YYYY-MM-DD");
   }
+  // CPT can't be authorized after the fact.
+  if (startDate < todayAtInstitution()) throw new HttpError(400, "startDate can't be in the past");
   if (endDate <= startDate) throw new HttpError(400, "endDate must be after startDate");
   if (typeof hoursPerWeek !== "number" || !Number.isInteger(hoursPerWeek) || hoursPerWeek < 1 || hoursPerWeek > 40) {
     throw new HttpError(400, "hoursPerWeek must be a whole number from 1 to 40");
