@@ -46,10 +46,10 @@
   - [x] Checkov: 0 failed, 89 skipped, each with an inline `#checkov:skip` reason
   - [x] X-Ray tracing tried and reverted (see Gotchas)
   - [x] Evidence screenshots: docs/screenshots/ (15 JPGs, browser chrome cropped, index README.md)
-  - [ ] README: architecture diagram, security design, incidents found and fixed, cost, screenshot tour
-  - [ ] ADRs: callback-token pause, thin events, bundling the SDK, trying and reverting X-Ray
-  - [ ] GitHub repo LukeStuard/safe-case-review (private first, then public)
-  - [ ] LinkedIn post
+  - [x] README: architecture diagram, security design, incidents found and fixed, cost, screenshot tour
+  - [x] ADRs: callback-token pause, thin events, bundling the SDK, trying and reverting X-Ray
+  - [x] GitHub repo LukeStuard/safe-case-review (private first, then public)
+  - [x] LinkedIn post
 
 ## Incidents found and fixed
 
