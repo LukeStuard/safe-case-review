@@ -41,7 +41,7 @@
   - EventBridge to SQS (DLQ after 3 receives) to sync-to-sis to idempotent mock-sis; outage switch in SSM (`scripts\set-sis-mode.ps1`)
   - Alarms: DLQ depth, workflow failures, and a log metric filter on failed sync attempts
   - Recovery scripts: `redrive-sis-dlq.ps1`, `restart-stuck-case.ps1`
-- [ ] 6. Hardening and publish
+- [x] 6. Hardening and publish
   - [x] IAM review: the only `"*"` left is SendTaskSuccess (no resource-level permissions exist for it)
   - [x] Checkov: 0 failed, 89 skipped, each with an inline `#checkov:skip` reason
   - [x] X-Ray tracing tried and reverted (see Gotchas)
@@ -67,3 +67,12 @@
 - On PowerShell 7, pass JSON to the AWS CLI with single quotes and no backslash escapes
 - Deleting a Terraform block doesn't always reset the setting it controlled: removing the tracing config left tracing on in AWS; the fix sets tracing off explicitly
 - SQS queue metrics go quiet after 6+ idle hours (see Incidents)
+
+## 2026-12-03: Phase 6 complete
+
+- README with two architecture diagrams, the workflow state diagram, security design, failure handling, four incidents found and fixed, cost ($0.00), screenshot tour, and "What it doesn't do"
+- ADRs 002 to 005: callback-token pause, thin events, bundled SDK, X-Ray tried and reverted
+- AuditExpired given the same retry as the other audit steps
+- History rewritten before going public: commit email changed to the GitHub noreply address, employer name removed; repo made public
+- LinkedIn post published, fourth in the Safe series
+- Infrastructure left running as a live demo
